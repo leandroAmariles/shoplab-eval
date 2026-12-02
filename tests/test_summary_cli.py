@@ -139,6 +139,7 @@ def test_cli_with_a_missing_file_returns_one_with_a_message(
     assert "no-existe.jsonl" in capsys.readouterr().out
 
 
+@pytest.mark.needs_helpdesk_data
 def test_default_paths_are_absolute_and_do_not_depend_on_the_working_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
