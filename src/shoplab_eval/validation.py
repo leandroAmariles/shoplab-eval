@@ -31,9 +31,15 @@ def validate_cases(
     parse_issues: list[Issue],
     corpus: dict[str, CorpusDocument],
     rules: GoldenRules = GoldenRules(),  # noqa: B008 - frozen dataclass, safe as a default
+    focused: bool = False,
 ) -> list[Issue]:
-    """Every failure of the dataset: those found while reading, those of each case and those of the whole set."""
-    issues = [*parse_issues, *validate_case_rules(cases, corpus, rules), *validate_set_rules(cases, corpus, rules)]
+    """Every failure of the dataset: those found while reading, those of each case and those of the whole set.
+
+    A ``focused`` dataset (a small one that probes one aspect of the search, specs/LAB-35) skips the rules of the
+    whole set (size, balance, coverage of the corpus) but keeps every rule of each case and the repeated questions.
+    """
+    set_issues = _duplicate_issues(cases) if focused else validate_set_rules(cases, corpus, rules)
+    issues = [*parse_issues, *validate_case_rules(cases, corpus, rules), *set_issues]
     return sort_issues(issues)
 
 

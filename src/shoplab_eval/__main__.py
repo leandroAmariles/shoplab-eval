@@ -28,6 +28,7 @@ from shoplab_eval.constants import (
     DEFAULT_LANGFUSE_HOST,
     DEFAULT_MAX_INPUT_CHARS,
     DEFAULT_RESULTS_DIR,
+    DEFAULT_SEARCH_MODE,
     DEFAULT_TIMEOUT_SECONDS,
     DEFAULT_TURN_TIMEOUT_SECONDS,
     EMBEDDING_PROBE_QUERY,
@@ -45,6 +46,7 @@ from shoplab_eval.constants import (
     PROMPT_NAMES,
     PROMPT_TOKEN_ENV,
     RUN_ID_PATTERN,
+    SEARCH_MODES,
     UNKNOWN,
 )
 from shoplab_eval.corpus import load_corpus, title_index
@@ -84,17 +86,30 @@ _SAVE_HELP = (
 )
 
 
+_FOCUSED_HELP = (
+    "dataset pequeño que prueba un aspecto de la búsqueda: se omiten las reglas del conjunto (tamaño, balance, "
+    "cobertura del corpus) y se mantienen todas las de cada caso"
+)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="shoplab_eval", description="Dataset golden de ShopLab Helpdesk")
     commands = parser.add_subparsers(dest="command")
     validate = commands.add_parser("validate", help="valida eval/golden.jsonl contra el corpus y muestra el resumen")
     validate.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="ruta del archivo JSONL")
     validate.add_argument("--kb", type=Path, default=DEFAULT_KB_DIR, help="directorio del corpus (data/kb)")
+    validate.add_argument("--focused", action="store_true", help=_FOCUSED_HELP)
     retrieval = commands.add_parser(
         "retrieval", help="mide hit rate@k, recall@k y MRR de la búsqueda real contra el dataset golden"
     )
     retrieval.add_argument("--k", default=",".join(str(k) for k in DEFAULT_KS), help="valores de k separados por comas")
     retrieval.add_argument("--depth", type=int, default=DEFAULT_DEPTH, help="fragmentos que se piden por pregunta")
+    retrieval.add_argument(
+        "--search-mode",
+        choices=SEARCH_MODES,
+        default=DEFAULT_SEARCH_MODE,
+        help="cómo ordena la búsqueda: solo vectorial (por defecto) o híbrida (vectorial + texto completo)",
+    )
     retrieval.add_argument(
         "--base-url",
         default=os.environ.get(BASE_URL_ENV, DEFAULT_BASE_URL),
@@ -103,6 +118,7 @@ def main(argv: list[str] | None = None) -> int:
     retrieval.add_argument("--out", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
     retrieval.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="ruta del archivo JSONL")
     retrieval.add_argument("--kb", type=Path, default=DEFAULT_KB_DIR, help="directorio del corpus (data/kb)")
+    retrieval.add_argument("--focused", action="store_true", help=_FOCUSED_HELP)
     retrieval.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
     retrieval.add_argument("--host-header", default=None, help=_HOST_HEADER_HELP)
     retrieval.add_argument("--run-id", default=None, help="identificador de la ejecución (por defecto, el momento UTC)")
@@ -202,7 +218,7 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 2
     try:
-        summary = validate_golden(args.golden, args.kb)
+        summary = validate_golden(args.golden, args.kb, args.focused)
     except InvalidGoldenError as error:
         print(error)
         return 1
@@ -232,12 +248,12 @@ def _run_retrieval(args: argparse.Namespace) -> int:
         return 2
     session = StoreSession(args.base_url, store, run_id, args.golden, args.timeout, host_header) if store else None
     try:
-        cases = load_golden(args.golden, args.kb)
+        cases = load_golden(args.golden, args.kb, args.focused)
         if session is not None:
             session.prepare()
         client = KnowledgeSearchClient(args.base_url, args.timeout, host_header)
         started_at = datetime.now(UTC)
-        report = measure_retrieval(cases, client, ks, args.depth)
+        report = measure_retrieval(cases, client, ks, args.depth, args.search_mode)
         finished_at = datetime.now(UTC)
         if session is not None:
             session.verify_unchanged(())

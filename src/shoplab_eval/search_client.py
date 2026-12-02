@@ -13,7 +13,15 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 from urllib.parse import urlencode
 
-from shoplab_eval.constants import DEFAULT_TIMEOUT_SECONDS, DOCUMENTS_PATH, SEARCH_PATH
+from shoplab_eval.constants import (
+    DEFAULT_SEARCH_MODE,
+    DEFAULT_TIMEOUT_SECONDS,
+    DOCUMENTS_PATH,
+    SEARCH_MODE_HYBRID,
+    SEARCH_MODE_HYBRID_VALUE,
+    SEARCH_MODE_PARAM,
+    SEARCH_PATH,
+)
 from shoplab_eval.errors import MeasurementError
 
 
@@ -44,7 +52,7 @@ class IndexedDocument:
 class Searcher(Protocol):
     """What the measurement needs from the backend; the tests replace it with a fake that has no HTTP."""
 
-    def search(self, query: str, limit: int) -> SearchResponse: ...
+    def search(self, query: str, limit: int, search_mode: str = DEFAULT_SEARCH_MODE) -> SearchResponse: ...
 
     def list_documents(self) -> Sequence[IndexedDocument]: ...
 
@@ -57,8 +65,12 @@ class KnowledgeSearchClient:
         self.timeout = timeout
         self.host_header = host_header
 
-    def search(self, query: str, limit: int) -> SearchResponse:
-        url, body = self._get_json(SEARCH_PATH, {"query": query, "limit": limit})
+    def search(self, query: str, limit: int, search_mode: str = DEFAULT_SEARCH_MODE) -> SearchResponse:
+        """The vector request is the one of before LAB-35; only the hybrid mode asks for it with a parameter."""
+        params: dict[str, Any] = {"query": query, "limit": limit}
+        if search_mode == SEARCH_MODE_HYBRID:
+            params[SEARCH_MODE_PARAM] = SEARCH_MODE_HYBRID_VALUE
+        url, body = self._get_json(SEARCH_PATH, params)
         try:
             hits = tuple(SearchHit(str(item["source"]), float(item["score"])) for item in body["results"])
             return SearchResponse(str(body["model"]), hits)
