@@ -118,7 +118,11 @@ def test_a_quality_run_is_saved_after_the_files_are_written_with_the_token_and_t
     assert csv_files(out) == [QUALITY_DETAIL_FILE, QUALITY_SUMMARY_FILE]
     assert "Guardada en el historial: ejecución t031-q" in captured.out
     assert (body["run_id"], body["kind"], body["origin"], body["assistant_model"]) == (  # type: ignore[index]
-        "t031-q", "QUALITY", "local", "llama3.2:3b")
+        "t031-q",
+        "QUALITY",
+        "local",
+        "llama3.2:3b",
+    )
     assert posted(served)[0]["headers"]["X-Eval-Token"] == TOKEN  # type: ignore[index]
     assert len(body["results"]) == len((out / QUALITY_DETAIL_FILE).read_text("utf-8").splitlines()) - 1  # type: ignore[index]
     assert TOKEN not in captured.out + captured.err
@@ -169,8 +173,12 @@ def test_the_origin_and_the_assistant_model_come_from_the_environment_in_a_retri
 
 
 def test_an_origin_that_is_not_a_short_label_is_a_usage_error_before_anything_is_asked(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, with_token: None, monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str]
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    with_token: None,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv(EVAL_ORIGIN_ENV, "el portátil de María")
 
@@ -200,8 +208,12 @@ def test_the_run_carries_the_prompt_versions_and_the_retrieval_the_backend_repor
 
 @pytest.mark.parametrize("command", [run_quality, run_retrieval])
 def test_a_change_of_the_assistant_during_the_measurement_makes_the_run_invalid_and_leaves_nothing(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, with_token: None,
-    command: object, capsys: pytest.CaptureFixture[str]
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    with_token: None,
+    command: object,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     served.settings_replies = [(200, eval_settings(top_k=4)), (200, eval_settings(top_k=6))]
     out = tmp_path / "out"
@@ -235,8 +247,12 @@ def test_everything_that_can_stop_the_saving_is_asked_before_the_assistant_the_s
 
 @pytest.mark.parametrize("command", [run_quality, run_retrieval])
 def test_a_run_id_that_is_already_saved_stops_the_run_before_measuring_and_writes_nothing(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, with_token: None, command: object,
-    capsys: pytest.CaptureFixture[str]
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    with_token: None,
+    command: object,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     served.run_reply = (200, {"run_id": "t031-1", "kind": "QUALITY"})
     out = tmp_path / "out"

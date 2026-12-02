@@ -155,8 +155,11 @@ def test_a_category_without_measurable_cases_has_no_row() -> None:
 
 
 def test_the_categories_follow_the_order_of_the_dataset_rules() -> None:
-    results = [_result(f"G{index:03d}", category, ["d"], ["d"]) for index, category in enumerate(reversed(CATEGORIES))
-               if category != "off_topic"]
+    results = [
+        _result(f"G{index:03d}", category, ["d"], ["d"])
+        for index, category in enumerate(reversed(CATEGORIES))
+        if category != "off_topic"
+    ]
 
     summaries = summarize(results, {}, KS)
 

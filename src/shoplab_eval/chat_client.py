@@ -207,9 +207,7 @@ def _decode(request_id: str, name: str, text: str) -> Any:
     try:
         return json.loads(text)
     except ValueError as error:
-        raise MeasurementError(
-            f"Evento {name} ilegible en la petición {request_id}: no es JSON ({error})"
-        ) from error
+        raise MeasurementError(f"Evento {name} ilegible en la petición {request_id}: no es JSON ({error})") from error
 
 
 def _field(request_id: str, name: str, data: Any, key: str, kind: type) -> Any:

@@ -42,8 +42,13 @@ def test_the_answer_is_the_tokens_in_order_and_the_context_is_the_sources_in_ord
         request_id=REQUEST_ID,
         answer="Puedes devolverlo en 7 días corridos.",
         context=(
-            ContextItem(1, "Política de devoluciones", "Cómo funciona", "Dentro de los 7 días corridos…",
-                        "returns-01-return-policy"),
+            ContextItem(
+                1,
+                "Política de devoluciones",
+                "Cómo funciona",
+                "Dentro de los 7 días corridos…",
+                "returns-01-return-policy",
+            ),
             ContextItem(2, "Pago en cuotas", "", "Hasta 12 cuotas…", "payments-02-installments"),
         ),
     )

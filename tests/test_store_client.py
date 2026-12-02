@@ -136,7 +136,9 @@ def test_an_answer_that_does_not_have_the_expected_shape_is_an_error(backend: Fa
 
 def test_a_backend_that_is_not_there_is_an_error_that_names_it() -> None:
     # On Windows a closed port ends as a timeout instead of a refused connection: both name the backend.
-    with pytest.raises(StoreError, match="(No se pudo conectar con el backend en|Tiempo agotado.*backend en) http://127"):
+    with pytest.raises(
+        StoreError, match="(No se pudo conectar con el backend en|Tiempo agotado.*backend en) http://127"
+    ):
         EvalStoreClient("http://127.0.0.1:1/", TOKEN, timeout=2).run_exists("t031-1")
 
 

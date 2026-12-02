@@ -37,8 +37,19 @@ def test_the_command_prints_the_summary_by_scope_and_succeeds(
     golden, kb = dataset
     _serve_the_expected_documents(backend, golden)
 
-    code = main(["retrieval", "--base-url", backend.url, "--golden", str(golden), "--kb", str(kb),
-                 "--out", str(tmp_path / "out")])
+    code = main(
+        [
+            "retrieval",
+            "--base-url",
+            backend.url,
+            "--golden",
+            str(golden),
+            "--kb",
+            str(kb),
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
 
     printed = capsys.readouterr().out
     assert code == 0
@@ -56,8 +67,19 @@ def test_the_command_searches_each_measurable_question_once_with_the_default_dep
     golden, kb = dataset
     _serve_the_expected_documents(backend, golden)
 
-    main(["retrieval", "--base-url", backend.url, "--golden", str(golden), "--kb", str(kb),
-          "--out", str(tmp_path / "out")])
+    main(
+        [
+            "retrieval",
+            "--base-url",
+            backend.url,
+            "--golden",
+            str(golden),
+            "--kb",
+            str(kb),
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
 
     assert len(backend.search_requests) == 68
     assert {request["limit"] for request in backend.search_requests} == {"50"}
@@ -69,8 +91,21 @@ def test_a_miss_lowers_the_numbers_but_the_command_still_succeeds(
     golden, kb = dataset
     _serve_the_expected_documents(backend, golden, miss=("G001", "G002"))
 
-    code = main(["retrieval", "--base-url", backend.url, "--golden", str(golden), "--kb", str(kb),
-                 "--k", "1", "--out", str(tmp_path / "out")])
+    code = main(
+        [
+            "retrieval",
+            "--base-url",
+            backend.url,
+            "--golden",
+            str(golden),
+            "--kb",
+            str(kb),
+            "--k",
+            "1",
+            "--out",
+            str(tmp_path / "out"),
+        ]
+    )
 
     assert code == 0
     assert "0.9706" in capsys.readouterr().out  # 66 of 68 cases hit
@@ -116,8 +151,9 @@ CSV_NAMES = ("retrieval-summary.csv", "retrieval-detail.csv")
 
 
 def _run(backend_url: str, golden: Path, kb: Path, out: Path, *extra: str) -> int:
-    return main(["retrieval", "--base-url", backend_url, "--golden", str(golden), "--kb", str(kb),
-                 "--out", str(out), *extra])
+    return main(
+        ["retrieval", "--base-url", backend_url, "--golden", str(golden), "--kb", str(kb), "--out", str(out), *extra]
+    )
 
 
 def _no_csv(out: Path) -> bool:
@@ -159,8 +195,10 @@ def test_an_incomplete_index_fails_listing_the_documents_before_any_search(
 ) -> None:
     golden, kb = dataset
     _serve_the_expected_documents(backend, golden)
-    backend.documents_reply = (200, indexed_documents("payments-01-a", "payments-02-b")
-                               + indexed_documents("returns-01-a", status="PENDING"))
+    backend.documents_reply = (
+        200,
+        indexed_documents("payments-01-a", "payments-02-b") + indexed_documents("returns-01-a", status="PENDING"),
+    )
     out = tmp_path / "out"
 
     code = _run(backend.url, golden, kb, out)
@@ -205,12 +243,23 @@ def test_a_failure_in_the_middle_writes_nothing_and_leaves_an_earlier_result_alo
 
 @pytest.mark.parametrize(
     "extra",
-    [["--k", "0"], ["--k", "-1"], ["--k", "3,x"], ["--k", "3,3"], ["--k", ""], ["--k", "5", "--depth", "3"],
-     ["--depth", "0"], ["--depth", "51"]],
+    [
+        ["--k", "0"],
+        ["--k", "-1"],
+        ["--k", "3,x"],
+        ["--k", "3,3"],
+        ["--k", ""],
+        ["--k", "5", "--depth", "3"],
+        ["--depth", "0"],
+        ["--depth", "51"],
+    ],
 )
 def test_an_invalid_k_or_depth_is_a_usage_error_before_any_request(
-    backend: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, capsys: pytest.CaptureFixture[str],
-    extra: list[str]
+    backend: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    extra: list[str],
 ) -> None:
     golden, kb = dataset
     out = tmp_path / "out"
