@@ -22,6 +22,14 @@ _BOM = "﻿"
 
 
 @dataclass(frozen=True)
+class ConversationTurnInput:
+    """A prior turn in a conversational golden case (specs/LAB-37, US3)."""
+
+    question: str
+    answer: str
+
+
+@dataclass(frozen=True)
 class GoldenCase:
     """A reference question with its expected answer.
 
@@ -35,6 +43,11 @@ class GoldenCase:
     expected_documents: tuple[str, ...]
     category: str
     line: int = field(default=0, compare=False, repr=False)
+    history: tuple[ConversationTurnInput, ...] = ()
+
+    @property
+    def is_conversational(self) -> bool:
+        return bool(self.history)
 
     @property
     def answerable(self) -> bool:
@@ -135,6 +148,10 @@ def _parse_line(number: int, line: str, issues: list[Issue]) -> GoldenCase | Non
     if problems:
         issues.append(Issue("G-FIELDS", case_id, "; ".join(problems), line=number))
         return None
+    raw_history = data.get("history") or []
+    history = tuple(
+        ConversationTurnInput(question=item["question"], answer=item["answer"]) for item in raw_history
+    )
     return GoldenCase(
         id=data["id"],
         question=data["question"],
@@ -142,6 +159,7 @@ def _parse_line(number: int, line: str, issues: list[Issue]) -> GoldenCase | Non
         expected_documents=tuple(data["expected_documents"]),
         category=data["category"],
         line=number,
+        history=history,
     )
 
 
@@ -150,7 +168,8 @@ def _structure_problems(data: dict[str, Any]) -> list[str]:
     missing = [key for key in REQUIRED_KEYS if key not in data]
     if missing:
         problems.append("faltan las claves " + ", ".join(missing))
-    unknown = sorted(set(data) - set(REQUIRED_KEYS))
+    allowed = set(REQUIRED_KEYS) | {"history"}
+    unknown = sorted(set(data) - allowed)
     if unknown:
         problems.append("claves desconocidas " + ", ".join(unknown))
     for key in ("id", "question", "reference_answer", "category"):
@@ -161,4 +180,13 @@ def _structure_problems(data: dict[str, Any]) -> list[str]:
         isinstance(documents, list) and all(isinstance(item, str) for item in documents)
     ):
         problems.append("'expected_documents' debe ser una lista de cadenas")
+    if "history" in data:
+        history = data["history"]
+        if not isinstance(history, list) or not all(
+            isinstance(item, dict)
+            and isinstance(item.get("question"), str)
+            and isinstance(item.get("answer"), str)
+            for item in history
+        ):
+            problems.append("'history' debe ser una lista de objetos con 'question' y 'answer'")
     return problems
