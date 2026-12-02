@@ -72,6 +72,15 @@ LIST_SEPARATOR = "|"
 DECIMALS = 4
 INDEXED_STATUS = "INDEXED"
 SEARCH_PATH = "/api/knowledge/search"
+
+# How the backend ranks the chunks: by vector similarity alone (the default and the behavior before LAB-35) or fusing it
+# with a full-text search (specs/LAB-35). Only the hybrid mode adds a parameter to the request.
+SEARCH_MODE_VECTOR = "vector"
+SEARCH_MODE_HYBRID = "hybrid"
+SEARCH_MODES = (SEARCH_MODE_VECTOR, SEARCH_MODE_HYBRID)
+DEFAULT_SEARCH_MODE = SEARCH_MODE_VECTOR
+SEARCH_MODE_PARAM = "searchMode"
+SEARCH_MODE_HYBRID_VALUE = "HYBRID"
 DOCUMENTS_PATH = "/api/documents"
 
 # Answer quality metrics (specs/LAB-29-answer-quality-metrics). The defaults come from the plan and research R2 to R8.

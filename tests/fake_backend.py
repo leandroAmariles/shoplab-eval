@@ -252,10 +252,12 @@ class FakeSearcher:
         self.models_by_call: list[str] = []
         self.fail_on: dict[str, Exception] = {}
         self.search_calls: list[tuple[str, int]] = []
+        self.search_modes: list[str] = []
         self.list_calls = 0
 
-    def search(self, query: str, limit: int) -> SearchResponse:
+    def search(self, query: str, limit: int, search_mode: str = "vector") -> SearchResponse:
         self.search_calls.append((query, limit))
+        self.search_modes.append(search_mode)
         if query in self.fail_on:
             raise self.fail_on[query]
         model = self.models_by_call[len(self.search_calls) - 1] if self.models_by_call else self.model

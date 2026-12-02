@@ -254,6 +254,7 @@ def test_a_retrieval_run_has_no_prompts_no_judge_and_no_traces() -> None:
     assert (payload["prompts"], payload["judge"], payload["evaluator"]) == ([], None, None)
     assert payload["retrieval_config"] == {
         "top_k": 4, "similarity_threshold": 0.6, "max_context_characters": 8000, "depth": 50, "ks": [1, 3, 5],
+        "search_mode": "vector",
     }  # fmt: skip
     assert all(
         result["abstained"] is None and result["trace_id"] is None and result["case_kind"] == "answered"

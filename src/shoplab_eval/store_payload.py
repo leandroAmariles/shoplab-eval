@@ -248,7 +248,12 @@ def retrieval_payload(
         "prompts": [],
         "judge": None,
         "evaluator": None,
-        "retrieval_config": {**assistant.retrieval_config(), "depth": report.depth, "ks": list(report.ks)},
+        "retrieval_config": {
+            **assistant.retrieval_config(),
+            "depth": report.depth,
+            "ks": list(report.ks),
+            "search_mode": report.search_mode,
+        },
         "results": results,
     }
 

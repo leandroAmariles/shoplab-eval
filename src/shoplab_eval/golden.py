@@ -101,26 +101,34 @@ def parse_golden(path: Path = DEFAULT_GOLDEN_PATH) -> ParsedGolden:
     return ParsedGolden(cases, issues)
 
 
-def load_golden(path: Path = DEFAULT_GOLDEN_PATH, kb_dir: Path = DEFAULT_KB_DIR) -> list[GoldenCase]:
-    """Reads and validates the dataset; raises ``InvalidGoldenError`` with **every** failure if anything is wrong."""
-    return _validated(path, kb_dir)[0]
+def load_golden(
+    path: Path = DEFAULT_GOLDEN_PATH, kb_dir: Path = DEFAULT_KB_DIR, focused: bool = False
+) -> list[GoldenCase]:
+    """Reads and validates the dataset; raises ``InvalidGoldenError`` with **every** failure if anything is wrong.
+
+    ``focused`` is for a small dataset that probes one aspect of the search (specs/LAB-35): every rule of each case
+    still applies, but not the ones that only make sense for the whole golden set (size, balance, coverage).
+    """
+    return _validated(path, kb_dir, focused)[0]
 
 
-def validate_golden(path: Path = DEFAULT_GOLDEN_PATH, kb_dir: Path = DEFAULT_KB_DIR) -> "GoldenSummary":
+def validate_golden(
+    path: Path = DEFAULT_GOLDEN_PATH, kb_dir: Path = DEFAULT_KB_DIR, focused: bool = False
+) -> "GoldenSummary":
     """Like ``load_golden`` but returns the summary of the dataset instead of the cases."""
     from shoplab_eval.summary import summarize
 
-    cases, corpus = _validated(path, kb_dir)
+    cases, corpus = _validated(path, kb_dir, focused)
     return summarize(cases, corpus)
 
 
-def _validated(path: Path, kb_dir: Path) -> tuple[list[GoldenCase], dict[str, CorpusDocument]]:
+def _validated(path: Path, kb_dir: Path, focused: bool = False) -> tuple[list[GoldenCase], dict[str, CorpusDocument]]:
     # Imported here because the validation itself needs GoldenCase from this module.
     from shoplab_eval.validation import validate_cases
 
     parsed = parse_golden(path)
     corpus = load_corpus(kb_dir)
-    issues = validate_cases(parsed.cases, parsed.issues, corpus)
+    issues = validate_cases(parsed.cases, parsed.issues, corpus, focused=focused)
     if issues:
         raise InvalidGoldenError(issues)
     return parsed.cases, corpus
