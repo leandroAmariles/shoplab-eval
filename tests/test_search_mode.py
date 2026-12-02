@@ -32,8 +32,20 @@ def _serve(backend: FakeBackend, golden: Path) -> None:
 def _retrieval(backend: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, *extra: str) -> int:
     golden, kb = dataset
     _serve(backend, golden)
-    return main(["retrieval", "--base-url", backend.url, "--golden", str(golden), "--kb", str(kb),
-                 "--out", str(tmp_path / "out"), *extra])
+    return main(
+        [
+            "retrieval",
+            "--base-url",
+            backend.url,
+            "--golden",
+            str(golden),
+            "--kb",
+            str(kb),
+            "--out",
+            str(tmp_path / "out"),
+            *extra,
+        ]
+    )
 
 
 def test_the_default_mode_sends_the_request_of_before_the_hybrid_search(
@@ -86,8 +98,13 @@ def test_the_client_adds_the_parameter_only_in_hybrid_mode(backend: FakeBackend)
 
 
 def _case(case_id: str, expected: list[str]) -> GoldenCase:
-    return GoldenCase(id=case_id, question=f"Pregunta {case_id}", reference_answer="Respuesta de referencia de prueba",
-                      expected_documents=tuple(expected), category="payments")
+    return GoldenCase(
+        id=case_id,
+        question=f"Pregunta {case_id}",
+        reference_answer="Respuesta de referencia de prueba",
+        expected_documents=tuple(expected),
+        category="payments",
+    )
 
 
 def test_the_measurement_passes_its_mode_to_every_search_and_records_it_in_the_report() -> None:
@@ -113,13 +130,20 @@ def test_the_default_measurement_is_a_vector_one() -> None:
 @pytest.mark.parametrize("mode", ["vector", "hybrid"])
 def test_the_saved_run_records_the_mode_in_its_retrieval_config(mode: str) -> None:
     cases = [_case("G001", ["payments-01"])]
-    report = measure_retrieval(cases, FakeSearcher({"Pregunta G001": ["payments-01.md"]}, documents=indexed(cases)),
-                               (1,), 10, mode)
+    report = measure_retrieval(
+        cases, FakeSearcher({"Pregunta G001": ["payments-01.md"]}, documents=indexed(cases)), (1,), 10, mode
+    )
     moment = datetime(2026, 5, 1, tzinfo=UTC)
 
     payload = retrieval_payload(
-        report, run_id="lab35", assistant=AssistantSettings(4, 0.6, 8000, (ServedPrompt("rag", None, "default"),)),
-        assistant_model=None, started_at=moment, finished_at=moment, origin="local", commit_sha=None,
+        report,
+        run_id="lab35",
+        assistant=AssistantSettings(4, 0.6, 8000, (ServedPrompt("rag", None, "default"),)),
+        assistant_model=None,
+        started_at=moment,
+        finished_at=moment,
+        origin="local",
+        commit_sha=None,
         dataset_digest="abc",
     )
 

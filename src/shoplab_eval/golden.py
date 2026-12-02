@@ -109,9 +109,7 @@ def validate_golden(
     return summarize(cases, corpus)
 
 
-def _validated(
-    path: Path, kb_dir: Path, focused: bool = False
-) -> tuple[list[GoldenCase], dict[str, CorpusDocument]]:
+def _validated(path: Path, kb_dir: Path, focused: bool = False) -> tuple[list[GoldenCase], dict[str, CorpusDocument]]:
     # Imported here because the validation itself needs GoldenCase from this module.
     from shoplab_eval.validation import validate_cases
 
