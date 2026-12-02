@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from shoplab_eval.constants import INDEXED_STATUS
+from shoplab_eval.constants import DEFAULT_SEARCH_MODE, INDEXED_STATUS
 from shoplab_eval.errors import MeasurementError
 from shoplab_eval.golden import GoldenCase
 from shoplab_eval.retrieval_metrics import (
@@ -31,9 +31,16 @@ class RetrievalReport:
     results: tuple[CaseResult, ...]
     summaries: tuple[ScopeSummary, ...]
     excluded: int
+    search_mode: str = DEFAULT_SEARCH_MODE
 
 
-def measure_retrieval(cases: Sequence[GoldenCase], searcher: Searcher, ks: Sequence[int], depth: int) -> RetrievalReport:
+def measure_retrieval(
+    cases: Sequence[GoldenCase],
+    searcher: Searcher,
+    ks: Sequence[int],
+    depth: int,
+    search_mode: str = DEFAULT_SEARCH_MODE,
+) -> RetrievalReport:
     """Searches each case that has expected documents (in the order of the dataset) and measures the ranking.
 
     The cases without expected documents cannot be scored with these metrics: they are not searched and are counted
@@ -55,7 +62,7 @@ def measure_retrieval(cases: Sequence[GoldenCase], searcher: Searcher, ks: Seque
     model = ""
     for case in measurable:
         try:
-            response = searcher.search(case.question, depth)
+            response = searcher.search(case.question, depth, search_mode)
         except MeasurementError as error:
             raise MeasurementError(f"Falló la búsqueda del caso {case.id}: {error}") from error
         if model and response.model != model:
@@ -73,6 +80,7 @@ def measure_retrieval(cases: Sequence[GoldenCase], searcher: Searcher, ks: Seque
         results=tuple(results),
         summaries=summarize(results, excluded_by_category, ks),
         excluded=sum(excluded_by_category.values()),
+        search_mode=search_mode,
     )
 
 
