@@ -70,8 +70,14 @@ def ok_search(sources_by_query: dict[str, Sequence[str]], model: str = MODEL) ->
     def handler(query: str, limit: int | None) -> Reply:
         sources = list(sources_by_query.get(query, ()))[: limit or None]
         results = [
-            {"source": source, "title": source, "section": "", "position": index, "score": 1 - index / 100,
-             "text": f"texto {index}"}
+            {
+                "source": source,
+                "title": source,
+                "section": "",
+                "position": index,
+                "score": 1 - index / 100,
+                "text": f"texto {index}",
+            }
             for index, source in enumerate(sources)
         ]
         return 200, {"model": model, "results": results}
@@ -80,8 +86,10 @@ def ok_search(sources_by_query: dict[str, Sequence[str]], model: str = MODEL) ->
 
 
 def indexed_documents(*doc_ids: str, status: str = "INDEXED") -> list[dict[str, object]]:
-    return [{"id": f"id-{doc_id}", "name": f"{doc_id}.md", "title": doc_id, "status": status, "chunkCount": 3}
-            for doc_id in doc_ids]
+    return [
+        {"id": f"id-{doc_id}", "name": f"{doc_id}.md", "title": doc_id, "status": status, "chunkCount": 3}
+        for doc_id in doc_ids
+    ]
 
 
 def eval_settings(
@@ -235,8 +243,9 @@ class FakeBackend:
 class FakeSearcher:
     """The ``Searcher`` of the measurement without HTTP: it answers from a dict and counts the calls."""
 
-    def __init__(self, sources_by_query: dict[str, Sequence[str]], documents: Sequence[IndexedDocument] = (),
-                 model: str = MODEL) -> None:
+    def __init__(
+        self, sources_by_query: dict[str, Sequence[str]], documents: Sequence[IndexedDocument] = (), model: str = MODEL
+    ) -> None:
         self.sources_by_query = sources_by_query
         self.documents = list(documents)
         self.model = model

@@ -52,9 +52,7 @@ class Searcher(Protocol):
 class KnowledgeSearchClient:
     """The real ``Searcher``: ``GET /api/knowledge/search`` and ``GET /api/documents`` of the backend."""
 
-    def __init__(
-        self, base_url: str, timeout: float = DEFAULT_TIMEOUT_SECONDS, host_header: str | None = None
-    ) -> None:
+    def __init__(self, base_url: str, timeout: float = DEFAULT_TIMEOUT_SECONDS, host_header: str | None = None) -> None:
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self.host_header = host_header

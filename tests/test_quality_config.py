@@ -169,9 +169,7 @@ def dataset(tmp_path: Path, toy_kb: Path) -> tuple[Path, Path]:
     return write_golden(tmp_path / "golden.jsonl", valid_default_set()), toy_kb
 
 
-def quality(
-    backend: FakeBackend, gateway: FakeGateway, dataset: tuple[Path, Path], out: Path, *extra: str
-) -> int:
+def quality(backend: FakeBackend, gateway: FakeGateway, dataset: tuple[Path, Path], out: Path, *extra: str) -> int:
     golden, kb = dataset
     return main(
         ["quality", "--base-url", backend.url, "--judge-base-url", gateway.url, "--golden", str(golden),
@@ -205,9 +203,10 @@ def test_changing_the_model_behind_the_name_is_visible_in_the_summary_with_no_ch
     quality(served, gateway, dataset, tmp_path / "despues")
 
     assert summary_row(tmp_path / "antes")["judge_model"] == summary_row(tmp_path / "despues")["judge_model"]
-    assert summary_row(tmp_path / "antes")["judge_underlying_model"] != summary_row(tmp_path / "despues")[
-        "judge_underlying_model"
-    ]
+    assert (
+        summary_row(tmp_path / "antes")["judge_underlying_model"]
+        != summary_row(tmp_path / "despues")["judge_underlying_model"]
+    )
 
 
 def test_a_model_behind_the_name_that_cannot_be_read_is_recorded_as_unknown_with_a_warning(
@@ -238,7 +237,10 @@ def test_the_embedding_model_is_recorded_from_a_single_search(
 
 
 def test_the_gateway_and_the_model_are_checked_before_the_assistant_is_asked(
-    served: FakeBackend, gateway: FakeGateway, dataset: tuple[Path, Path], tmp_path: Path,
+    served: FakeBackend,
+    gateway: FakeGateway,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code = quality(served, gateway, dataset, tmp_path / "out", "--judge-model", "chat")
@@ -320,7 +322,7 @@ def test_the_options_of_the_judge_reach_the_judge_that_is_built(
         "--judge-temperature", "0.2", "--judge-timeout", "30", "--max-input-chars", "5000", "--concurrency", "3",
     )  # fmt: skip
 
-    (settings, key), = built
+    ((settings, key),) = built
     assert (settings.model, settings.base_url) == ("judge", gateway.url)
     assert (settings.temperature, settings.timeout, settings.max_input_chars, settings.concurrency) == (0.2, 30, 5000, 3)
     assert key == GATEWAY_KEY

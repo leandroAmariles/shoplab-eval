@@ -168,7 +168,7 @@ def test_the_judge_is_built_with_the_key_of_the_environment_and_the_concurrency_
 ) -> None:
     quality(served, dataset, tmp_path / "out", "--concurrency", "3")
 
-    (settings, api_key), = judge_double
+    ((settings, api_key),) = judge_double
     assert api_key == KEY
     assert settings.concurrency == 3
 
@@ -191,7 +191,10 @@ def test_the_other_commands_keep_working(dataset: tuple[Path, Path], capsys: pyt
 
 
 def test_without_the_key_of_the_judge_the_command_says_which_variable_to_define_and_writes_nothing(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.delenv(JUDGE_API_KEY_ENV)

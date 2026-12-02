@@ -50,6 +50,7 @@ def judge() -> RagasJudge:
 @pytest.mark.parametrize("pair", FAITHFULNESS_PAIRS, ids=lambda pair: pair.case_id)
 def test_an_invented_answer_is_less_faithful_than_the_faithful_one(judge: RagasJudge, pair) -> None:
     """SC-002: the answer with a fact no fragment supports scores lower on the same question and context."""
+
     async def both() -> tuple[float | None, float | None]:
         return (
             await judge.faithfulness(pair.question, pair.faithful_answer, list(pair.context)),
@@ -65,6 +66,7 @@ def test_an_invented_answer_is_less_faithful_than_the_faithful_one(judge: RagasJ
 @pytest.mark.parametrize("pair", RELEVANCE_PAIRS, ids=lambda pair: pair.case_id)
 def test_an_answer_to_another_question_is_less_relevant_than_the_right_one(judge: RagasJudge, pair) -> None:
     """SC-003: a true answer that answers something else scores lower on relevancy."""
+
     async def both() -> tuple[float | None, float | None]:
         return (
             await judge.answer_relevancy(pair.question, pair.relevant_answer),
@@ -80,6 +82,7 @@ def test_an_answer_to_another_question_is_less_relevant_than_the_right_one(judge
 @pytest.mark.parametrize("triple", PRECISION_TRIPLES, ids=lambda triple: triple.case_id)
 def test_the_useful_fragment_last_gives_a_lower_context_precision_than_first(judge: RagasJudge, triple) -> None:
     """SC-003: the same fragments with the useful one after two irrelevant ones score lower on precision."""
+
     async def both() -> tuple[float | None, float | None]:
         return (
             await judge.context_precision(triple.question, triple.reference, triple.useful_first),

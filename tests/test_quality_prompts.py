@@ -139,7 +139,10 @@ def test_without_prompt_the_requests_carry_no_version_and_the_result_says_produc
 
 
 def test_the_screen_report_says_which_prompts_were_measured(
-    served: FakeBackend, langfuse: FakeLangfuse, dataset: tuple[Path, Path], tmp_path: Path,
+    served: FakeBackend,
+    langfuse: FakeLangfuse,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     quality(served, dataset, tmp_path / "out", "--prompt", "chat-system=2")
@@ -167,8 +170,12 @@ def test_a_wrong_argument_is_a_usage_error_with_code_two_and_nothing_is_asked_or
 
 
 def test_without_the_token_it_is_a_usage_error_that_names_the_variable(
-    served: FakeBackend, langfuse: FakeLangfuse, dataset: tuple[Path, Path], tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+    served: FakeBackend,
+    langfuse: FakeLangfuse,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.delenv(PROMPT_TOKEN_ENV)
 
@@ -180,7 +187,10 @@ def test_without_the_token_it_is_a_usage_error_that_names_the_variable(
 
 
 def test_a_version_that_does_not_exist_stops_the_run_before_the_assistant_and_names_it(
-    served: FakeBackend, langfuse: FakeLangfuse, dataset: tuple[Path, Path], tmp_path: Path,
+    served: FakeBackend,
+    langfuse: FakeLangfuse,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code = quality(served, dataset, tmp_path / "out", "--prompt", "chat-system=99")
@@ -192,7 +202,10 @@ def test_a_version_that_does_not_exist_stops_the_run_before_the_assistant_and_na
 
 
 def test_a_label_that_does_not_exist_stops_the_run_too(
-    served: FakeBackend, langfuse: FakeLangfuse, dataset: tuple[Path, Path], tmp_path: Path,
+    served: FakeBackend,
+    langfuse: FakeLangfuse,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     code = quality(served, dataset, tmp_path / "out", "--prompt", "chat-context=staging")
@@ -203,7 +216,10 @@ def test_a_label_that_does_not_exist_stops_the_run_too(
 
 
 def test_with_langfuse_down_the_run_fails_and_never_measures_with_the_default_text(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.setenv(LANGFUSE_HOST_ENV, "http://127.0.0.1:1")
@@ -219,7 +235,10 @@ def test_with_langfuse_down_the_run_fails_and_never_measures_with_the_default_te
 
 
 def test_without_the_keys_of_langfuse_the_run_fails_naming_the_variables(
-    served: FakeBackend, dataset: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    served: FakeBackend,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     monkeypatch.delenv(LANGFUSE_PUBLIC_KEY_ENV, raising=False)
@@ -236,7 +255,10 @@ def test_without_the_keys_of_langfuse_the_run_fails_naming_the_variables(
 
 
 def test_a_403_of_the_backend_stops_the_measurement_and_explains_the_token(
-    served: FakeBackend, langfuse: FakeLangfuse, dataset: tuple[Path, Path], tmp_path: Path,
+    served: FakeBackend,
+    langfuse: FakeLangfuse,
+    dataset: tuple[Path, Path],
+    tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     served.chat_handler = lambda message, headers: ChatReply(

@@ -133,9 +133,7 @@ class RagasJudge:
         except MeasurementError:
             raise
         except Exception as error:  # noqa: BLE001 - whatever the judge raises must name the check and stay readable
-            raise MeasurementError(
-                f"La comprobación de abstención del juez falló: {self._describe(error)}"
-            ) from None
+            raise MeasurementError(f"La comprobación de abstención del juez falló: {self._describe(error)}") from None
 
     async def faithfulness(self, question: str, answer: str, contexts: Sequence[str]) -> float | None:
         return await self._score(
@@ -241,7 +239,6 @@ def ragas_version() -> str:
         return UNKNOWN
 
 
-
 def resolve_judge_settings(args: Any, env: Mapping[str, str]) -> JudgeSettings:
     """The settings of the judge: a flag wins over the environment and the environment over the default (FR-007).
 
@@ -301,9 +298,7 @@ class GatewayClient:
 
     def check_ready(self, model: str) -> None:
         """Raises ``MeasurementError`` naming the gateway, the key or the model when the judge cannot be asked."""
-        available = {
-            str(entry.get("id")) for entry in self._get(f"{self.base_url}{MODELS_PATH}").get("data", [])
-        }
+        available = {str(entry.get("id")) for entry in self._get(f"{self.base_url}{MODELS_PATH}").get("data", [])}
         if model not in available:
             raise MeasurementError(
                 f"El gateway {self.base_url} no deja a esta clave llamar al modelo {model!r} del juez; modelos "

@@ -436,7 +436,8 @@ def _run_quality(args: argparse.Namespace) -> int:
     summary_path, detail_path = write_quality_report(report, args.out)
     print(f"\nResumen: {summary_path}\nDetalle: {detail_path}")
     saved_code = _save_result(
-        session, lambda: session.save_quality(report, choices, started_at, finished_at)  # type: ignore[union-attr]
+        session,
+        lambda: session.save_quality(report, choices, started_at, finished_at),  # type: ignore[union-attr]
     )
     if report.attach_failures:
         # The scores cost hundreds of calls of the judge, so the files are kept; the code says it is not complete.

@@ -33,9 +33,7 @@ class RetrievalReport:
     excluded: int
 
 
-def measure_retrieval(
-    cases: Sequence[GoldenCase], searcher: Searcher, ks: Sequence[int], depth: int
-) -> RetrievalReport:
+def measure_retrieval(cases: Sequence[GoldenCase], searcher: Searcher, ks: Sequence[int], depth: int) -> RetrievalReport:
     """Searches each case that has expected documents (in the order of the dataset) and measures the ranking.
 
     The cases without expected documents cannot be scored with these metrics: they are not searched and are counted

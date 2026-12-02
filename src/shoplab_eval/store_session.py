@@ -160,7 +160,4 @@ def describe_saved(saved: SavedRun) -> str:
     )
 
 
-NOT_SAVED = (
-    f"No se guardó nada en el historial (sin {EVAL_TOKEN_ENV} o con --no-save): solo se escribieron los CSV"
-)
-
+NOT_SAVED = f"No se guardó nada en el historial (sin {EVAL_TOKEN_ENV} o con --no-save): solo se escribieron los CSV"

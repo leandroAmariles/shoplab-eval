@@ -96,9 +96,7 @@ def merge_prompts(settings: AssistantSettings, pinned: Iterable[PromptChoice]) -
         if prompt.name in fixed:
             merged.append({"name": prompt.name, "version": fixed[prompt.name], "source": LANGFUSE, "pinned": True})
         else:
-            merged.append(
-                {"name": prompt.name, "version": prompt.version, "source": prompt.source, "pinned": False}
-            )
+            merged.append({"name": prompt.name, "version": prompt.version, "source": prompt.source, "pinned": False})
     return merged
 
 

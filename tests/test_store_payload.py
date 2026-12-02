@@ -210,9 +210,9 @@ def test_the_means_recalculated_from_the_payload_are_the_ones_of_the_summary_csv
         mean, count = means(payload, metric, category)
         assert count == int(row[f"{metric}_n"]), row["scope"]
         expected = row[f"{metric}_mean"]
-        assert (expected == "" and mean is None) or (expected != "" and mean == pytest.approx(float(expected))), (
-            row["scope"]
-        )
+        assert (expected == "" and mean is None) or (expected != "" and mean == pytest.approx(float(expected))), row[
+            "scope"
+        ]
 
 
 # --- the prompts ----------------------------------------------------------------------------------------------
