@@ -235,6 +235,7 @@ def test_conversation_cases_are_neither_searched_nor_counted_as_excluded() -> No
     assert report.summaries[0].excluded == 2
 
 
+@pytest.mark.needs_helpdesk_data
 def test_the_excluded_count_of_the_real_dataset_is_the_one_before_lab_114() -> None:
     from shoplab_eval import load_golden
 

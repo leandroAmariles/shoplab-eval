@@ -12,6 +12,8 @@ from shoplab_eval.constants import DEFAULT_KB_DIR, GoldenRules
 from shoplab_eval.corpus import load_corpus
 from shoplab_eval.summary import format_summary
 
+pytestmark = pytest.mark.needs_helpdesk_data
+
 # A period or an amount written in words would be an invented fact in an answer that must admit it has no data.
 PERIOD_WORDS = re.compile(r"\b(días?|semanas?|meses|mes|horas?|años?|reales)\b", re.IGNORECASE)
 

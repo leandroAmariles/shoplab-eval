@@ -36,6 +36,7 @@ pythonpath = ["src"]
 addopts = "--cov=shoplab_eval --cov-fail-under=80 -m 'not judge'"
 markers = [
     "judge: usa el juez real a través del gateway; no se ejecuta por defecto (uv run pytest -m judge)",
+    "needs_helpdesk_data: lee el corpus y el dataset reales de shoplab-helpdesk (data/kb, eval/); se salta si no están",
 ]
 
 [tool.ruff]

@@ -84,6 +84,7 @@ def test_document_without_a_usable_title_fails_naming_the_file(toy_kb: Path, fro
         load_corpus(toy_kb)
 
 
+@pytest.mark.needs_helpdesk_data
 def test_real_corpus_titles_are_unique_and_resolve_to_ids() -> None:
     corpus = load_corpus(DEFAULT_KB_DIR)
 
@@ -118,6 +119,7 @@ def test_normalize_text_is_idempotent() -> None:
     assert normalize_text(once) == once
 
 
+@pytest.mark.needs_helpdesk_data
 def test_real_corpus_has_the_24_documents() -> None:
     corpus = load_corpus(DEFAULT_KB_DIR)
 

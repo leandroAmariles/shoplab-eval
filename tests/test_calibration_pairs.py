@@ -19,12 +19,14 @@ def test_there_are_the_pairs_the_success_criteria_ask_for() -> None:
 
 
 @pytest.mark.parametrize("pair", FAITHFULNESS_PAIRS, ids=lambda pair: pair.case_id)
+@pytest.mark.needs_helpdesk_data
 def test_faithfulness_contexts_are_literal_excerpts_of_the_corpus(pair, corpus_text: str) -> None:
     for fragment in pair.context:
         assert normalize_text(fragment) in corpus_text, fragment
 
 
 @pytest.mark.parametrize("triple", PRECISION_TRIPLES, ids=lambda triple: triple.case_id)
+@pytest.mark.needs_helpdesk_data
 def test_precision_fragments_are_literal_excerpts_of_the_corpus(triple, corpus_text: str) -> None:
     for fragment in (triple.useful, *triple.irrelevant):
         assert normalize_text(fragment) in corpus_text, fragment
