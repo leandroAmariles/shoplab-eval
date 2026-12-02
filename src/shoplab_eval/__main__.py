@@ -70,6 +70,12 @@ from shoplab_eval.quality_judge import (
 )
 from shoplab_eval.quality_report import format_quality_report, write_quality_report
 from shoplab_eval.quality_run import RunInfo, measure_quality, new_run_id, request_id_for
+from shoplab_eval.retrieval_compare import (
+    HttpRetrievalPreviewClient,
+    compare_retrieval,
+    format_comparison_report,
+    write_comparison_report,
+)
 from shoplab_eval.retrieval_report import format_report, write_report
 from shoplab_eval.retrieval_run import check_index, measure_retrieval
 from shoplab_eval.search_client import KnowledgeSearchClient
@@ -190,8 +196,22 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("summary_a", type=Path, help="quality-summary.csv del resultado A")
     compare.add_argument("summary_b", type=Path, help="quality-summary.csv del resultado B")
     compare.add_argument("--out", type=Path, default=None, help="escribe también la tabla como CSV en esta ruta")
+    ret_cmp = commands.add_parser(
+        "retrieval-compare",
+        help="compara recall@k, hit_rate@k y MRR antes y después de query rewriting y multi-query (LAB-37)",
+    )
+    ret_cmp.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="ruta del archivo JSONL")
+    ret_cmp.add_argument("--retrieval-url", default="http://localhost:8082", help="URL de shoplab-retrieval-service")
+    ret_cmp.add_argument("--chat-url", default="http://localhost:8080", help="URL de shoplab-chat-service")
+    ret_cmp.add_argument("--ks", nargs="+", type=int, default=list(DEFAULT_KS), help="valores de k")
+    ret_cmp.add_argument("--depth", type=int, default=5, help="límite de fragmentos por consulta")
+    ret_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
+    ret_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
+    ret_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
     args = parser.parse_args(argv)
     _use_utf8_output()
+    if args.command == "retrieval-compare":
+        return _run_retrieval_compare(args)
     if args.command == "compare":
         return _run_compare(args)
     if args.command == "quality":
@@ -210,6 +230,29 @@ def main(argv: list[str] | None = None) -> int:
         print(error)
         return 1
     print(format_summary(summary))
+    return 0
+
+
+def _run_retrieval_compare(args: argparse.Namespace) -> int:
+    from shoplab_eval.golden import parse_golden
+
+    parsed = parse_golden(args.golden)
+    if parsed.issues:
+        for issue in parsed.issues:
+            print(issue)
+        return 1
+    searcher = KnowledgeSearchClient(args.retrieval_url, args.timeout)
+    preview = HttpRetrievalPreviewClient(args.chat_url, args.timeout)
+    try:
+        report = compare_retrieval(
+            parsed.cases, searcher, preview, ks=tuple(args.ks), depth=args.depth, search_mode=args.search_mode
+        )
+    except MeasurementError as error:
+        print(error)
+        return 1
+    print(format_comparison_report(report))
+    summary_path, cases_path = write_comparison_report(report, args.output_dir)
+    print(f"\nResumen: {summary_path}\nCasos: {cases_path}")
     return 0
 
 
