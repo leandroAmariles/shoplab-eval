@@ -15,6 +15,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  release-config:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      # release-please cannot read a JSON file that starts with a BOM, and some Windows editors add one (LAB-151).
+      - name: Release configuration is plain JSON
+        run: |
+          for file in release-please-config.json .release-please-manifest.json; do
+            if ! python3 -c 'import json,sys; json.load(open(sys.argv[1], encoding="utf-8"))' "$file"; then
+              echo "::error file=$file::Not readable as JSON without a BOM"
+              exit 1
+            fi
+          done
+
   ci:
     uses: leandroAmariles/shoplab-ci/.github/workflows/python-service.yml@v1
     with:
