@@ -399,3 +399,8 @@ calcular por definición» y **no entra en la media**: la media del resumen la r
 
 Una prueba del backend (`EvalHistoryQueriesTests`) ejecuta las nueve consultas contra PostgreSQL con tres ejecuciones de
 ejemplo, para que no se pudran.
+
+## Versiones
+
+release-please publica las versiones a partir de los títulos de los PR fusionados; la primera es la `1.0.0`. No edites
+a mano `CHANGELOG.md` ni la versión del proyecto.
