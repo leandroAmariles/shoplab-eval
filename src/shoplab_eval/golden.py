@@ -149,9 +149,7 @@ def _parse_line(number: int, line: str, issues: list[Issue]) -> GoldenCase | Non
         issues.append(Issue("G-FIELDS", case_id, "; ".join(problems), line=number))
         return None
     raw_history = data.get("history") or []
-    history = tuple(
-        ConversationTurnInput(question=item["question"], answer=item["answer"]) for item in raw_history
-    )
+    history = tuple(ConversationTurnInput(question=item["question"], answer=item["answer"]) for item in raw_history)
     return GoldenCase(
         id=data["id"],
         question=data["question"],
@@ -183,9 +181,7 @@ def _structure_problems(data: dict[str, Any]) -> list[str]:
     if "history" in data:
         history = data["history"]
         if not isinstance(history, list) or not all(
-            isinstance(item, dict)
-            and isinstance(item.get("question"), str)
-            and isinstance(item.get("answer"), str)
+            isinstance(item, dict) and isinstance(item.get("question"), str) and isinstance(item.get("answer"), str)
             for item in history
         ):
             problems.append("'history' debe ser una lista de objetos con 'question' y 'answer'")

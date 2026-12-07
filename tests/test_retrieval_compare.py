@@ -51,9 +51,7 @@ def test_parse_golden_supports_optional_history(tmp_path: Path) -> None:
     assert not parsed.issues
     assert len(parsed.cases) == 1
     assert parsed.cases[0].is_conversational is True
-    assert parsed.cases[0].history == (
-        ConversationTurnInput("¿Cuánto tarda el envío?", "3 a 5 días."),
-    )
+    assert parsed.cases[0].history == (ConversationTurnInput("¿Cuánto tarda el envío?", "3 a 5 días."),)
 
 
 def test_compare_retrieval_computes_before_after_and_deltas(tmp_path: Path) -> None:
