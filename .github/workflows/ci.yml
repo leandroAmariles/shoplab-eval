@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   pull_request:
@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # release-please cannot read a JSON file that starts with a BOM, and some Windows editors add one (LAB-151).
       - name: Release configuration is plain JSON
         run: |
