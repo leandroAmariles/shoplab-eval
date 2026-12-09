@@ -81,6 +81,7 @@ from shoplab_eval.quality_judge import (
 )
 from shoplab_eval.quality_report import format_quality_report, write_quality_report
 from shoplab_eval.quality_run import RunInfo, measure_quality, new_run_id, request_id_for
+from shoplab_eval.rerank_compare import compare_rerank, format_rerank_report, write_rerank_report
 from shoplab_eval.retrieval_compare import (
     HttpRetrievalPreviewClient,
     compare_retrieval,
@@ -233,6 +234,17 @@ def main(argv: list[str] | None = None) -> int:
     ret_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
     ret_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
     ret_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
+    rerank_cmp = commands.add_parser(
+        "rerank-compare",
+        help="compara recall@k, hit_rate@k, MRR y latencia sin y con reranking con cross-encoder (LAB-38)",
+    )
+    rerank_cmp.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="ruta del archivo JSONL")
+    rerank_cmp.add_argument("--chat-url", default="http://127.0.0.1:8080", help="URL de shoplab-chat-service")
+    rerank_cmp.add_argument("--ks", nargs="+", type=int, default=list(DEFAULT_KS), help="valores de k")
+    rerank_cmp.add_argument("--limit", type=int, default=5, help="fragmentos que se entregan (top final)")
+    rerank_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
+    rerank_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
+    rerank_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
     products = commands.add_parser(
         "products", help="comprueba que las respuestas a preguntas de producto dicen algo y citan (LAB-144)"
     )
@@ -258,6 +270,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_products(args)
     if args.command == "retrieval-compare":
         return _run_retrieval_compare(args)
+    if args.command == "rerank-compare":
+        return _run_rerank_compare(args)
     if args.command == "compare":
         return _run_compare(args)
     if args.command == "quality":
@@ -320,6 +334,28 @@ def _run_retrieval_compare(args: argparse.Namespace) -> int:
     summary_path, cases_path = write_comparison_report(report, args.output_dir)
     print(f"\nResumen: {summary_path}\nCasos: {cases_path}")
     return 0
+
+
+def _run_rerank_compare(args: argparse.Namespace) -> int:
+    """Exit codes: 0 measured with every case reranked; 1 the golden is invalid, the chat failed, or some case fell
+    back to the order of the search (the files are written anyway, with the reason of each case)."""
+    from shoplab_eval.golden import parse_golden
+
+    parsed = parse_golden(args.golden)
+    if parsed.issues:
+        for issue in parsed.issues:
+            print(issue)
+        return 1
+    preview = HttpRetrievalPreviewClient(args.chat_url, args.timeout)
+    try:
+        report = compare_rerank(parsed.cases, preview, ks=tuple(args.ks), limit=args.limit, search_mode=args.search_mode)
+    except MeasurementError as error:
+        print(error)
+        return 1
+    print(format_rerank_report(report))
+    summary_path, cases_path, latency_path = write_rerank_report(report, args.output_dir)
+    print(f"\nResumen: {summary_path}\nCasos: {cases_path}\nLatencia: {latency_path}")
+    return 1 if report.fallbacks else 0
 
 
 def _run_retrieval(args: argparse.Namespace) -> int:

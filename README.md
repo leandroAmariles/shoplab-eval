@@ -237,6 +237,29 @@ lugar. Para comparar dos ejecuciones, guarda cada una en su carpeta (`--out`) y 
 Un cero **no** es un error: si la búsqueda funciona pero no devuelve el documento esperado, el caso aporta `0`. Los errores
 son solo los que impiden dar un resultado fiable.
 
+## Comparar con y sin reranking (LAB-38)
+
+Mide el efecto del cross-encoder (`shoplab-rerank-service`) sobre las métricas de recuperación y sobre la latencia. Cada
+pregunta del dataset se pide dos veces al *preview* de recuperación del chat: sin reranking (los `--limit` primeros de la
+búsqueda) y con reranking (los `--limit` mejores del grupo de candidatos que el reranker reordena). Las dos usan la misma
+preparación de la pregunta, así que la única diferencia es el reranking.
+
+```bash
+make rerank-service                      # desde shoplab-helpdesk: levanta el reranker en 127.0.0.1:8087
+# chat-service con SHOPLAB_CHAT_RERANK_ENABLED=true y SHOPLAB_CHAT_QUERY_REWRITE_PREVIEW_ENABLED=true
+uv run shoplab-eval rerank-compare --chat-url http://127.0.0.1:8080 --limit 5 --ks 1 3 5
+```
+
+Escribe tres CSV en `--output-dir`: `rerank-comparison-*.csv` (recall@k, hit_rate@k y MRR antes, después y delta, por alcance),
+`rerank-comparison-cases-*.csv` (cada caso, con el motivo si el reranker no respondió) y `rerank-latency-*.csv` (p50 y p95 de
+la solicitud sin reranking, con reranking y del paso del reranker). Además imprime el incremento de latencia absoluto y
+relativo y cuántos casos mejoran o empeoran.
+
+- Si algún caso no pasó por el reranker (tiempo agotado, servicio caído o respuesta inválida) el comando termina con código 1
+  y lo dice: la mejora medida no es válida mientras eso ocurra. Los CSV se escriben igualmente, con el motivo de cada caso.
+- Los casos sin documentos esperados se excluyen, como en las demás comparaciones, y se informa cuántos.
+- Las métricas de calidad se repiten igual con el mismo dataset, configuración y modelo; las latencias varían.
+
 ## Respuestas de producto (LAB-144)
 
 Los productos no son documentos de `data/kb`, así que no caben en `golden.jsonl`. `product-answers.jsonl` guarda solo
