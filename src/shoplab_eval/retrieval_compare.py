@@ -28,6 +28,11 @@ class RetrievalPreviewResult:
     rewritten: bool
     fallback_reason: str | None
     sources: tuple[str, ...]
+    # LAB-38: what the reranking step did; absent when the request did not ask for it.
+    reranked: bool = False
+    rerank_millis: int | None = None
+    rerank_fallback_reason: str | None = None
+    candidates: int = 0
 
 
 class PreviewClient(Protocol):
@@ -39,6 +44,7 @@ class PreviewClient(Protocol):
         history: Sequence[ConversationTurnInput],
         limit: int,
         search_mode: str = DEFAULT_SEARCH_MODE,
+        rerank: bool | None = None,
     ) -> RetrievalPreviewResult: ...
 
 
@@ -55,16 +61,19 @@ class HttpRetrievalPreviewClient:
         history: Sequence[ConversationTurnInput],
         limit: int,
         search_mode: str = DEFAULT_SEARCH_MODE,
+        rerank: bool | None = None,
     ) -> RetrievalPreviewResult:
         url = f"{self.base_url}/api/v1/chat/retrieval-preview"
-        payload = json.dumps(
-            {
-                "question": question,
-                "history": [{"question": t.question, "answer": t.answer} for t in history],
-                "limit": limit,
-                "searchMode": search_mode,
-            }
-        ).encode("utf-8")
+        body_to_send: dict[str, Any] = {
+            "question": question,
+            "history": [{"question": t.question, "answer": t.answer} for t in history],
+            "limit": limit,
+            "searchMode": search_mode,
+        }
+        if rerank is not None:
+            # Only when asked, so a chat that predates LAB-38 gets exactly the request it always got.
+            body_to_send["rerank"] = rerank
+        payload = json.dumps(body_to_send).encode("utf-8")
         request = urllib.request.Request(
             url,
             data=payload,
@@ -83,6 +92,10 @@ class HttpRetrievalPreviewClient:
             rewritten=bool(body.get("rewritten", False)),
             fallback_reason=body.get("fallbackReason"),
             sources=tuple(str(hit["source"]) for hit in hits),
+            reranked=bool(body.get("reranked", False)),
+            rerank_millis=body.get("rerankMillis"),
+            rerank_fallback_reason=body.get("rerankFallbackReason"),
+            candidates=int(body.get("candidates", 0)),
         )
 
 
@@ -129,6 +142,55 @@ def _baseline_query(case: GoldenCase) -> str:
     if not case.history:
         return case.question
     return f"{case.history[-1].question}\n{case.question}"
+
+
+def build_scope_rows(
+    measurable: Sequence[GoldenCase],
+    before_by_case: dict[str, Any],
+    after_by_case: dict[str, Any],
+    ks: Sequence[int],
+) -> list[ComparisonScopeRow]:
+    """Averages before/after metrics over the whole set, each segment and each category."""
+    scope_groups: list[tuple[str, list[GoldenCase]]] = [("global", measurable)]
+    for seg_name, pred in (
+        ("segment:single_turn", lambda c: not c.is_conversational),
+        ("segment:conversational", lambda c: c.is_conversational),
+    ):
+        group = [c for c in measurable if pred(c)]
+        if group:
+            scope_groups.append((seg_name, group))
+    for cat in sorted({c.category for c in measurable}):
+        scope_groups.append((f"category:{cat}", [c for c in measurable if c.category == cat]))
+
+    scope_rows: list[ComparisonScopeRow] = []
+    for scope_name, group in scope_groups:
+        n = len(group)
+        if n == 0:
+            continue
+        mrr_b = sum(before_by_case[c.id].reciprocal_rank for c in group) / n
+        mrr_a = sum(after_by_case[c.id].reciprocal_rank for c in group) / n
+        for k in ks:
+            rec_b = sum(before_by_case[c.id].recall[k] for c in group) / n
+            rec_a = sum(after_by_case[c.id].recall[k] for c in group) / n
+            hit_b = sum(before_by_case[c.id].hit[k] for c in group) / n
+            hit_a = sum(after_by_case[c.id].hit[k] for c in group) / n
+            scope_rows.append(
+                ComparisonScopeRow(
+                    scope=scope_name,
+                    k=k,
+                    recall_before=round(rec_b, 4),
+                    recall_after=round(rec_a, 4),
+                    recall_delta=round(rec_a - rec_b, 4),
+                    hit_rate_before=round(hit_b, 4),
+                    hit_rate_after=round(hit_a, 4),
+                    hit_rate_delta=round(hit_a - hit_b, 4),
+                    mrr_before=round(mrr_b, 4),
+                    mrr_after=round(mrr_a, 4),
+                    mrr_delta=round(mrr_a - mrr_b, 4),
+                    cases=n,
+                )
+            )
+    return scope_rows
 
 
 def compare_retrieval(
@@ -178,45 +240,7 @@ def compare_retrieval(
             )
         )
 
-    scope_groups: list[tuple[str, list[GoldenCase]]] = [("global", measurable)]
-    for seg_name, pred in (
-        ("segment:single_turn", lambda c: not c.is_conversational),
-        ("segment:conversational", lambda c: c.is_conversational),
-    ):
-        group = [c for c in measurable if pred(c)]
-        if group:
-            scope_groups.append((seg_name, group))
-    for cat in sorted({c.category for c in measurable}):
-        scope_groups.append((f"category:{cat}", [c for c in measurable if c.category == cat]))
-
-    scope_rows: list[ComparisonScopeRow] = []
-    for scope_name, group in scope_groups:
-        n = len(group)
-        if n == 0:
-            continue
-        mrr_b = sum(before_by_case[c.id].reciprocal_rank for c in group) / n
-        mrr_a = sum(after_by_case[c.id].reciprocal_rank for c in group) / n
-        for k in ks:
-            rec_b = sum(before_by_case[c.id].recall[k] for c in group) / n
-            rec_a = sum(after_by_case[c.id].recall[k] for c in group) / n
-            hit_b = sum(before_by_case[c.id].hit[k] for c in group) / n
-            hit_a = sum(after_by_case[c.id].hit[k] for c in group) / n
-            scope_rows.append(
-                ComparisonScopeRow(
-                    scope=scope_name,
-                    k=k,
-                    recall_before=round(rec_b, 4),
-                    recall_after=round(rec_a, 4),
-                    recall_delta=round(rec_a - rec_b, 4),
-                    hit_rate_before=round(hit_b, 4),
-                    hit_rate_after=round(hit_a, 4),
-                    hit_rate_delta=round(hit_a - hit_b, 4),
-                    mrr_before=round(mrr_b, 4),
-                    mrr_after=round(mrr_a, 4),
-                    mrr_delta=round(mrr_a - mrr_b, 4),
-                    cases=n,
-                )
-            )
+    scope_rows = build_scope_rows(measurable, before_by_case, after_by_case, ks)
 
     return BeforeAfterComparisonReport(
         ks=tuple(ks),
