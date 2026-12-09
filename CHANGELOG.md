@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/leandroAmariles/shoplab-eval/compare/v1.0.1...v1.1.0) (2026-12-09)
+
+
+### Features
+
+* **eval:** add the rerank-compare command ([#14](https://github.com/leandroAmariles/shoplab-eval/issues/14)) ([361198b](https://github.com/leandroAmariles/shoplab-eval/commit/361198bc04140ef63873476044f004048d0e20e1))
+
 ## [1.0.1](https://github.com/leandroAmariles/shoplab-eval/compare/v1.0.0...v1.0.1) (2026-12-09)
 
 
