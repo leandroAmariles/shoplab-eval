@@ -20,6 +20,23 @@ DEFAULT_SEARCH_MODE = "VECTOR"
 
 
 @dataclass(frozen=True)
+class IntentPreviewInfo:
+    """How the requested classifier routed the search (``intent`` block of the preview, LAB-121)."""
+
+    classifier: str
+    predicted_class: str | None
+    intent: str | None
+    confidence: float | None
+    model_version: str | None
+    fallback: str
+    filtered: bool
+    relaxed: bool
+    classify_millis: int
+    tokens_in: int | None = None
+    tokens_out: int | None = None
+
+
+@dataclass(frozen=True)
 class RetrievalPreviewResult:
     """Output of ``POST /api/v1/chat/retrieval-preview``."""
 
@@ -33,6 +50,8 @@ class RetrievalPreviewResult:
     rerank_millis: int | None = None
     rerank_fallback_reason: str | None = None
     candidates: int = 0
+    # LAB-121: how the classifier routed the search; absent when the request did not ask for one.
+    intent: IntentPreviewInfo | None = None
 
 
 class PreviewClient(Protocol):
@@ -45,6 +64,7 @@ class PreviewClient(Protocol):
         limit: int,
         search_mode: str = DEFAULT_SEARCH_MODE,
         rerank: bool | None = None,
+        classifier: str | None = None,
     ) -> RetrievalPreviewResult: ...
 
 
@@ -62,6 +82,7 @@ class HttpRetrievalPreviewClient:
         limit: int,
         search_mode: str = DEFAULT_SEARCH_MODE,
         rerank: bool | None = None,
+        classifier: str | None = None,
     ) -> RetrievalPreviewResult:
         url = f"{self.base_url}/api/v1/chat/retrieval-preview"
         body_to_send: dict[str, Any] = {
@@ -73,6 +94,9 @@ class HttpRetrievalPreviewClient:
         if rerank is not None:
             # Only when asked, so a chat that predates LAB-38 gets exactly the request it always got.
             body_to_send["rerank"] = rerank
+        if classifier is not None:
+            # Same rule: a chat that predates LAB-121 gets exactly the request it always got.
+            body_to_send["classifier"] = classifier
         payload = json.dumps(body_to_send).encode("utf-8")
         request = urllib.request.Request(
             url,
@@ -96,7 +120,26 @@ class HttpRetrievalPreviewClient:
             rerank_millis=body.get("rerankMillis"),
             rerank_fallback_reason=body.get("rerankFallbackReason"),
             candidates=int(body.get("candidates", 0)),
+            intent=_intent_info(body.get("intent")),
         )
+
+
+def _intent_info(block: dict[str, Any] | None) -> IntentPreviewInfo | None:
+    if not block:
+        return None
+    return IntentPreviewInfo(
+        classifier=str(block.get("classifier", "")),
+        predicted_class=block.get("predictedClass"),
+        intent=block.get("intent"),
+        confidence=block.get("confidence"),
+        model_version=block.get("modelVersion"),
+        fallback=str(block.get("fallback", "none")),
+        filtered=bool(block.get("filtered", False)),
+        relaxed=bool(block.get("relaxed", False)),
+        classify_millis=int(block.get("classifyMillis", 0)),
+        tokens_in=block.get("tokensIn"),
+        tokens_out=block.get("tokensOut"),
+    )
 
 
 @dataclass(frozen=True)

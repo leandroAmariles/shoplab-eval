@@ -27,6 +27,7 @@ from shoplab_eval.constants import (
     DEFAULT_KB_DIR,
     DEFAULT_KS,
     DEFAULT_LANGFUSE_HOST,
+    DEFAULT_LLM_PRICE_PER_MILLION,
     DEFAULT_MAX_INPUT_CHARS,
     DEFAULT_RESULTS_DIR,
     DEFAULT_SEARCH_MODE,
@@ -36,6 +37,7 @@ from shoplab_eval.constants import (
     EVAL_TOKEN_ENV,
     HOST_HEADER_ENV,
     HOST_HEADER_PATTERN,
+    INTENT_VARIANTS,
     JUDGE_BASE_URL_ENV,
     JUDGE_MODEL_ENV,
     LANGFUSE_HOST_ENV,
@@ -53,6 +55,8 @@ from shoplab_eval.constants import (
 from shoplab_eval.corpus import load_corpus, title_index
 from shoplab_eval.errors import InvalidGoldenError, MeasurementError, StoreError
 from shoplab_eval.golden import GoldenCase, load_golden, validate_golden
+from shoplab_eval.intent_compare import compare_intents
+from shoplab_eval.intent_report import format_intent_report, write_intent_report
 from shoplab_eval.langfuse_client import LangfuseClient, TraceScores
 from shoplab_eval.product_answers import (
     DEFAULT_CASES_PATH,
@@ -245,6 +249,36 @@ def main(argv: list[str] | None = None) -> int:
     rerank_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
     rerank_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
     rerank_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
+
+    intent_cmp = commands.add_parser(
+        "intent-compare",
+        help="compara la recuperación sin clasificador, con reglas, con el modelo y con un LLM (LAB-121)",
+    )
+    intent_cmp.add_argument("--golden", type=Path, default=DEFAULT_GOLDEN_PATH, help="ruta del archivo JSONL")
+    intent_cmp.add_argument("--chat-url", default="http://127.0.0.1:8080", help="URL de shoplab-chat-service")
+    intent_cmp.add_argument("--ks", nargs="+", type=int, default=list(DEFAULT_KS), help="valores de k")
+    intent_cmp.add_argument("--limit", type=int, default=5, help="fragmentos que se entregan")
+    intent_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
+    intent_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida")
+    intent_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
+    intent_cmp.add_argument(
+        "--variants", nargs="+", choices=INTENT_VARIANTS, default=list(INTENT_VARIANTS), help="variantes a medir"
+    )
+    intent_cmp.add_argument(
+        "--llm-price-in",
+        type=float,
+        default=DEFAULT_LLM_PRICE_PER_MILLION,
+        help="precio por millón de tokens de entrada",
+    )
+    intent_cmp.add_argument(
+        "--llm-price-out",
+        type=float,
+        default=DEFAULT_LLM_PRICE_PER_MILLION,
+        help="precio por millón de tokens de salida",
+    )
+    intent_cmp.add_argument(
+        "--model-threshold", type=float, default=None, help="umbral del modelo, para declararlo en el resumen"
+    )
     products = commands.add_parser(
         "products", help="comprueba que las respuestas a preguntas de producto dicen algo y citan (LAB-144)"
     )
@@ -272,6 +306,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_retrieval_compare(args)
     if args.command == "rerank-compare":
         return _run_rerank_compare(args)
+    if args.command == "intent-compare":
+        return _run_intent_compare(args)
     if args.command == "compare":
         return _run_compare(args)
     if args.command == "quality":
@@ -356,6 +392,39 @@ def _run_rerank_compare(args: argparse.Namespace) -> int:
     summary_path, cases_path, latency_path = write_rerank_report(report, args.output_dir)
     print(f"\nResumen: {summary_path}\nCasos: {cases_path}\nLatencia: {latency_path}")
     return 1 if report.fallbacks else 0
+
+
+def _run_intent_compare(args: argparse.Namespace) -> int:
+    """Exit codes: 0 measured and written; 1 the golden is invalid or a variant could not be measured, in which case
+    nothing is written (a partial report would look like a decision, FR-026)."""
+    from shoplab_eval.golden import parse_golden
+
+    parsed = parse_golden(args.golden)
+    if parsed.issues:
+        for issue in parsed.issues:
+            print(issue)
+        return 1
+    preview = HttpRetrievalPreviewClient(args.chat_url, args.timeout)
+    try:
+        report = compare_intents(
+            parsed.cases,
+            preview,
+            ks=tuple(args.ks),
+            limit=args.limit,
+            search_mode=args.search_mode,
+            variants=tuple(args.variants),
+            price_in=args.llm_price_in,
+            price_out=args.llm_price_out,
+        )
+    except MeasurementError as error:
+        print(error)
+        return 1
+    print(format_intent_report(report, args.golden, args.model_threshold))
+    scopes_path, cases_path, summary_path = write_intent_report(
+        report, args.output_dir, args.golden, args.model_threshold
+    )
+    print(f"Resumen: {summary_path}\nAlcances: {scopes_path}\nCasos: {cases_path}")
+    return 0
 
 
 def _run_retrieval(args: argparse.Namespace) -> int:
