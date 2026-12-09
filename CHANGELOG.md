@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/leandroAmariles/shoplab-eval/compare/v1.0.0...v1.0.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **eval:** [LAB-144] detect product answers without content ([#11](https://github.com/leandroAmariles/shoplab-eval/issues/11)) ([89ac040](https://github.com/leandroAmariles/shoplab-eval/commit/89ac0409cc99b9171e4bc4e197d3d4de8131a5df))
+
 ## 1.0.0 (2026-12-07)
 
 
