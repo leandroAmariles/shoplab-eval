@@ -23,6 +23,12 @@ def test_a_version_number_and_a_label_are_told_apart() -> None:
     assert requests[1].is_version is False
 
 
+def test_the_prompts_of_product_answers_can_be_fixed() -> None:
+    requests = parse_prompt_arguments(["chat-system-products=2", "chat-context-products=staging"])
+
+    assert [request.name for request in requests] == ["chat-system-products", "chat-context-products"]
+
+
 def test_without_arguments_nothing_is_fixed() -> None:
     assert parse_prompt_arguments([]) == ()
 

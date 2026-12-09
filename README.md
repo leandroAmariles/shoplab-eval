@@ -237,6 +237,30 @@ lugar. Para comparar dos ejecuciones, guarda cada una en su carpeta (`--out`) y 
 Un cero **no** es un error: si la búsqueda funciona pero no devuelve el documento esperado, el caso aporta `0`. Los errores
 son solo los que impiden dar un resultado fiable.
 
+## Respuestas de producto (LAB-144)
+
+Los productos no son documentos de `data/kb`, así que no caben en `golden.jsonl`. `product-answers.jsonl` guarda solo
+preguntas (`{"id": "P001", "question": "..."}`) y lo que debe tener cada respuesta se comprueba contra las fuentes del
+mismo turno, sin juez. Como el modelo no es determinista, cada caso se pregunta varias veces.
+
+```bash
+uv run python -m shoplab_eval products --base-url http://shoplab.localtest.me:8080 --repeat 10
+```
+
+| Defecto | Cuándo |
+|---|---|
+| `no_sources` | el turno no entregó fuentes |
+| `no_content` | menos de 4 palabras fuera de las citas (por ejemplo `[1], [2]`) |
+| `internal_mechanics` | menciona "contexto" o "fragmento" |
+| `no_citation` | ninguna marca `[n]` |
+| `no_price` | las fuentes tienen precio y la respuesta no da ninguno |
+| `no_availability` | no dice si está disponible o agotado |
+
+Las preguntas de producto usan `chat-system-products` y `chat-context-products`.
+
+Código de salida: `0` sin defectos; `1` con algún defecto o si no se pudo medir; `2` uso incorrecto. No corre en CI:
+necesita el asistente con un modelo real. Ejecútalo al cambiar un prompt, el modelo, la temperatura o la recuperación.
+
 ## Cambiar un umbral
 
 Los números (80–100 casos de conocimiento, 12 con respuesta por tema, 15–25 % sin respuesta, 8 casos de dos documentos…) vienen de
@@ -258,7 +282,7 @@ uv run python -m shoplab_eval compare results/prompt-a/quality-summary.csv resul
 
 | Pieza | Qué hace |
 |---|---|
-| `quality --prompt NOMBRE=VALOR` (repetible) | Fija el prompt (`chat-system`, `chat-small-talk`, `chat-context`, `chat-empty-context`) en una versión (número) o en la versión a la que apunta una etiqueta. Antes de preguntar nada comprueba en Langfuse que existe y es de tipo texto; con Langfuse caído o sin claves **falla** (no mide con el texto por defecto). Envía `X-Prompt-Versions` y `X-Prompt-Token` en cada petición |
+| `quality --prompt NOMBRE=VALOR` (repetible) | Fija el prompt (`chat-system`, `chat-small-talk`, `chat-context`, `chat-empty-context`, `chat-system-products`, `chat-context-products`) en una versión (número) o en la versión a la que apunta una etiqueta. Antes de preguntar nada comprueba en Langfuse que existe y es de tipo texto; con Langfuse caído o sin claves **falla** (no mide con el texto por defecto). Envía `X-Prompt-Versions` y `X-Prompt-Token` en cada petición |
 | Columna `prompt_versions` | Último campo de `quality-summary.csv`: las versiones medidas, `nombre=versión` separadas por `\|` y en orden alfabético (una etiqueta queda como la versión a la que apuntaba); `production` si no se fijó ninguna |
 | `compare A.csv B.csv [--out comparacion.csv]` | Lee la fila `all` de cada resumen y muestra, por métrica, la media y los casos de cada uno y la diferencia (B − A), los prompts que los distinguen y, si el juez, el modelo del asistente, el de embeddings o el número de casos difieren, la advertencia «No comparables». No consulta ningún modelo, Langfuse ni el backend |
 

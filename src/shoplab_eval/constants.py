@@ -118,6 +118,8 @@ TRACE_ID_LENGTH = 32
 SCORE_ID_LENGTH = 32
 
 CHAT_PATH = "/api/chat"
+# A citation marker of the assistant: [1], and also grouped ones such as [1, 2] or [1-4] (LAB-144).
+CITATION_PATTERN = r"\[\s*\d+(?:\s*[,;-]\s*\d+)*\s*\]"
 MODELS_PATH = "/models"
 MODEL_INFO_PATH = "/model/info"
 DEFAULT_LANGFUSE_HOST = "http://localhost:3001"
@@ -143,7 +145,15 @@ UNKNOWN = "unknown"
 ABSTENTION_PROMPT_VERSION = "2"
 
 # --- prompts versionados en Langfuse (LAB-85) ---
-PROMPT_NAMES = ("chat-system", "chat-small-talk", "chat-context", "chat-empty-context")
+PROMPT_NAMES = (
+    "chat-system",
+    "chat-small-talk",
+    "chat-context",
+    "chat-empty-context",
+    # The two used instead of chat-system and chat-context when the context is only catalog products (LAB-144).
+    "chat-system-products",
+    "chat-context-products",
+)
 PRODUCTION_LABEL = "production"
 PROMPT_TOKEN_ENV = "SHOPLAB_EVAL_PROMPT_TOKEN"
 PROMPT_VERSIONS_HEADER = "X-Prompt-Versions"

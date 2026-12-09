@@ -1,5 +1,6 @@
 """``python -m shoplab_eval``: ``validate`` checks the golden dataset, ``retrieval`` measures the search with it and
-``quality`` measures the answers of the assistant (faithfulness, answer relevancy and context precision)."""
+``quality`` measures the answers of the assistant (faithfulness, answer relevancy and context precision) and
+``products`` checks that the answers to product questions say something and cite it."""
 
 import argparse
 import os
@@ -53,6 +54,14 @@ from shoplab_eval.corpus import load_corpus, title_index
 from shoplab_eval.errors import InvalidGoldenError, MeasurementError, StoreError
 from shoplab_eval.golden import GoldenCase, load_golden, validate_golden
 from shoplab_eval.langfuse_client import LangfuseClient, TraceScores
+from shoplab_eval.product_answers import (
+    DEFAULT_CASES_PATH,
+    DEFAULT_REPEAT,
+    MAX_REPEAT,
+    format_products_report,
+    load_product_cases,
+    measure_products,
+)
 from shoplab_eval.prompt_client import PromptClient, PromptResolver
 from shoplab_eval.prompt_selection import (
     PromptChoice,
@@ -224,8 +233,29 @@ def main(argv: list[str] | None = None) -> int:
     ret_cmp.add_argument("--search-mode", default="HYBRID", help="modo de búsqueda (VECTOR o HYBRID)")
     ret_cmp.add_argument("--output-dir", type=Path, default=DEFAULT_RESULTS_DIR, help="carpeta de salida de los CSV")
     ret_cmp.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT_SECONDS, help="segundos por petición")
+    products = commands.add_parser(
+        "products", help="comprueba que las respuestas a preguntas de producto dicen algo y citan (LAB-144)"
+    )
+    products.add_argument(
+        "--base-url",
+        default=os.environ.get(BASE_URL_ENV, DEFAULT_BASE_URL),
+        help=f"backend del chat (variable {BASE_URL_ENV})",
+    )
+    products.add_argument("--host-header", default=None, help=_HOST_HEADER_HELP)
+    products.add_argument("--cases", type=Path, default=DEFAULT_CASES_PATH, help="casos de producto en JSONL")
+    products.add_argument(
+        "--repeat", type=int, default=DEFAULT_REPEAT, help=f"veces que se pregunta cada caso (1 a {MAX_REPEAT})"
+    )
+    products.add_argument(
+        "--turn-timeout",
+        type=float,
+        default=DEFAULT_TURN_TIMEOUT_SECONDS,
+        help="segundos máximos esperando al asistente",
+    )
     args = parser.parse_args(argv)
     _use_utf8_output()
+    if args.command == "products":
+        return _run_products(args)
     if args.command == "retrieval-compare":
         return _run_retrieval_compare(args)
     if args.command == "compare":
@@ -247,6 +277,26 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(format_summary(summary))
     return 0
+
+
+def _run_products(args: argparse.Namespace) -> int:
+    """Exit codes: 0 every attempt met the contract; 1 some did not, or the measurement is not valid; 2 wrong usage."""
+    try:
+        if not 1 <= args.repeat <= MAX_REPEAT:
+            raise ValueError(f"--repeat {args.repeat} no es válido: debe ser un entero entre 1 y {MAX_REPEAT}")
+        host_header = _host_header(args, os.environ)
+    except ValueError as error:
+        print(error, file=sys.stderr)
+        return 2
+    try:
+        cases = load_product_cases(args.cases)
+        chat = SseChatClient(args.base_url, args.turn_timeout, host_header=host_header)
+        results = measure_products(cases, chat, args.repeat, new_run_id(), _progress)
+    except (InvalidGoldenError, MeasurementError, OSError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    print(format_products_report(results))
+    return 1 if any(result.defects for result in results) else 0
 
 
 def _run_retrieval_compare(args: argparse.Namespace) -> int:

@@ -340,7 +340,7 @@ def test_the_context_handed_to_the_judge_is_the_text_of_the_fragments_in_order(c
 # --- an answer with no content --------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("answer", ["[2]", "  [1] [2] .  ", "", "...", "\n[3]\n"])
+@pytest.mark.parametrize("answer", ["[2]", "  [1] [2] .  ", "", "...", "\n[3]\n", "[1, 2]", "[1-4].", "[1; 3]"])
 def test_an_answer_made_only_of_citation_markers_and_punctuation_has_no_content(answer: str) -> None:
     assert answer_has_content(answer) is False
 

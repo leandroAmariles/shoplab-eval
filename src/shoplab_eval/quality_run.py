@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 
 from shoplab_eval.chat_client import ChatClient, ChatTurn
 from shoplab_eval.constants import (
+    CITATION_PATTERN,
     DECIMALS,
     MAX_REQUEST_ID_LENGTH,
     PRODUCTION_LABEL,
@@ -36,7 +37,7 @@ from shoplab_eval.quality_judge import Judge, JudgeSettings
 from shoplab_eval.quality_scores import CaseKind, CaseScores, QualityScopeSummary, classify_case, summarize_quality
 
 _SAFE_ID = re.compile(r"^[A-Za-z0-9._-]+$")
-_CITATION = re.compile(r"\[\d+\]")
+_CITATION = re.compile(CITATION_PATTERN)
 _RUN_ID = re.compile(RUN_ID_PATTERN)
 
 Progress = Callable[[str], None]
