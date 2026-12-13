@@ -182,3 +182,14 @@ EVALUATION_LIBRARY = "ragas"
 UNKNOWN_DOCUMENT = "unknown-document"
 COMMIT_PATTERN = r"^[0-9a-f]{40}$"
 GIT_TIMEOUT_SECONDS = 5
+
+# Variants of the intent comparison (LAB-121): what routes the search of a question. ``none`` is the search without a
+# classifier and the baseline every other variant is measured against.
+INTENT_VARIANT_NONE = "none"
+INTENT_VARIANTS = (INTENT_VARIANT_NONE, "rules", "model", "llm")
+# Fallback reasons of the chat that mean the classifier did not answer, as opposed to answering "no filter".
+INTENT_FAILED_REASONS = ("error", "timeout")
+INTENT_UNFILTERED = "unfiltered"
+# Price of a million tokens of the language-model variant; 0 when the gateway is free or local.
+DEFAULT_LLM_PRICE_PER_MILLION = 0.0
+INTENT_FILE_PREFIX = "intent-comparison"
