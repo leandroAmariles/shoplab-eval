@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/leandroAmariles/shoplab-eval/compare/v1.1.0...v1.2.0) (2026-12-13)
+
+
+### Features
+
+* **eval:** [LAB-121] add the intent-compare command ([#16](https://github.com/leandroAmariles/shoplab-eval/issues/16)) ([be20ad3](https://github.com/leandroAmariles/shoplab-eval/commit/be20ad3bf8bb6de5034a3a071873df4814002ee1))
+
 ## [1.1.0](https://github.com/leandroAmariles/shoplab-eval/compare/v1.0.1...v1.1.0) (2026-12-09)
 
 
